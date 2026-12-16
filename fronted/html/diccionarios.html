@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRACKEADÍSIMO // Diccionarios</title>
+  <link rel="stylesheet" href="../css/mycss.css" />
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <a href="main.html" class="brand">
+        <span class="brand-title">CRACKEADÍSIMO</span>
+        <span class="badge-lab">HTTPS // LOCALHOST LAB</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="main.html" class="nav-link">1. Principal</a>
+        <a href="diccionarios.html" class="nav-link active">2. Diccionarios</a>
+        <a href="espera.html" class="nav-link">3. Ejecución</a>
+        <a href="final.html" class="nav-link">4. Resultado</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <form id="dict-form">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Creación de Diccionarios Personalizados</h2>
+        </div>
+
+        <div class="form-group">
+          <label>Modo de generación de diccionario</label>
+          <div class="segmented segmented-2" role="group" aria-label="Modo de diccionario">
+            <button type="button" class="seg-btn active" data-dict-mode="custom">Diccionario personalizado</button>
+            <button type="button" class="seg-btn" data-dict-mode="web">Desde página web</button>
+          </div>
+          <input type="hidden" id="dict-mode" name="dict_mode" value="custom" />
+        </div>
+
+        <div id="dict-custom-panel" class="form-group">
+          <label for="custom-words">Palabras personalizadas (separadas por Enter)</label>
+          <textarea
+            id="custom-words"
+            name="custom_words"
+            placeholder="palabra1&#10;palabra2&#10;contraseñaPrueba2026"
+          ></textarea>
+          <span class="hint">Cada línea se guardará como una entrada candidata en el diccionario.</span>
+        </div>
+
+        <div id="dict-web-panel" class="hidden">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="web-url">URL de la página web objetivo</label>
+              <input type="url" id="web-url" name="web_url" placeholder="https://ejemplo-local.test" />
+            </div>
+            <div class="form-group">
+              <label for="web-depth">Número de recursiones (profundidad)</label>
+              <input type="number" id="web-depth" name="web_depth" min="0" max="4" value="1" />
+              <span class="hint">Recomendado entre 0 y 3 para pruebas rápidas en entorno local.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <a href="main.html" class="btn-secondary">Volver a Principal</a>
+          <button type="submit" class="btn-primary">Guardar Diccionario</button>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const dictModeButtons = document.querySelectorAll("[data-dict-mode]");
+    const dictModeInput = document.getElementById("dict-mode");
+    const dictCustomPanel = document.getElementById("dict-custom-panel");
+    const dictWebPanel = document.getElementById("dict-web-panel");
+
+    dictModeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dictModeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        const mode = btn.dataset.dictMode;
+        dictModeInput.value = mode;
+        const isWeb = mode === "web";
+        dictCustomPanel.classList.toggle("hidden", isWeb);
+        dictWebPanel.classList.toggle("hidden", !isWeb);
+      });
+    });
+
+    document.getElementById("dict-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mode = dictModeInput.value;
+
+      if (mode === "custom" && !document.getElementById("custom-words").value.trim()) {
+        window.location.href = "error.html?code=EMPTY_DICT&msg=Introduce+al+menos+una+palabra+para+el+diccionario.";
+        return;
+      }
+
+      if (mode === "web" && !document.getElementById("web-url").value.trim()) {
+        window.location.href = "error.html?code=INVALID_URL&msg=Debes+indicar+una+URL+válida+para+extraer+palabras.";
+        return;
+      }
+
+      window.location.href = "main.html";
+    });
+  </script>
+</body>
+</html>

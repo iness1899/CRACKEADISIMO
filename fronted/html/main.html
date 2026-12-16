@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRACKEADÍSIMO // Principal</title>
+  <link rel="stylesheet" href="../css/mycss.css" />
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <a href="main.html" class="brand">
+        <span class="brand-title">CRACKEADÍSIMO</span>
+        <span class="badge-lab">HTTPS // LOCALHOST LAB</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="main.html" class="nav-link active">1. Principal</a>
+        <a href="diccionarios.html" class="nav-link">2. Diccionarios</a>
+        <a href="espera.html" class="nav-link">3. Ejecución</a>
+        <a href="final.html" class="nav-link">4. Resultado</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <form id="crack-form" action="espera.html" method="get">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Objetivo y Tipo de Entrada</h2>
+          <span class="hint">Entorno controlado</span>
+        </div>
+
+        <div class="form-group">
+          <label>Selecciona el tipo de objetivo</label>
+          <div class="segmented" role="group" aria-label="Tipo de objetivo">
+            <button type="button" class="seg-btn active" data-mode="hash">Hash directo</button>
+            <button type="button" class="seg-btn" data-mode="zip">Archivo ZIP</button>
+            <button type="button" class="seg-btn" data-mode="docx">Archivo DOCX</button>
+          </div>
+          <input type="hidden" id="target-mode" name="mode" value="hash" />
+        </div>
+
+        <div id="group-hash-input" class="form-group">
+          <label for="hash-input">Hash o lista de hashes</label>
+          <textarea id="hash-input" name="hashes" placeholder="Introduce uno o varios hashes (uno por línea)..."></textarea>
+          <span class="hint">Si subes un ZIP o DOCX protegido, no necesitas extraer ni pegar su hash manualmente.</span>
+        </div>
+
+        <div id="group-file-input" class="form-group hidden">
+          <label id="file-label" for="archive-file">Subir archivo (.zip / .docx)</label>
+          <input type="file" id="archive-file" name="archive" accept=".zip,.docx" />
+          <span class="hint">Se procesará de forma segura en el servidor local mediante John the Ripper.</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="hash-type">Tipo de hash / formato</label>
+            <select id="hash-type" name="hash_type">
+              <option value="auto">Autodetectar / Automático</option>
+              <option value="0">MD5 (Hashcat -m 0 / raw-md5)</option>
+              <option value="100">SHA1 (Hashcat -m 100 / raw-sha1)</option>
+              <option value="1400">SHA256 (Hashcat -m 1400 / raw-sha256)</option>
+              <option value="1000">NTLM (Hashcat -m 1000 / nt)</option>
+              <option value="zip">ZIP Archive (John zip2john)</option>
+              <option value="docx">DOCX Document (John office2john)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="dictionary-select">Diccionario</label>
+            <select id="dictionary-select" name="dictionary">
+              <option value="rockyou.txt">rockyou.txt</option>
+              <option value="custom_dict.txt">custom_dict.txt (creado en Diccionarios)</option>
+              <option value="web_scrape_dict.txt">web_scrape_dict.txt (generado desde web)</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Instrucciones (Checkboxes) y Lenguaje Natural</h2>
+        </div>
+
+        <div class="form-group">
+          <label>Reglas y filtros predefinidos</label>
+          <div class="checkbox-grid">
+            <label class="checkbox-item">
+              <input type="checkbox" name="rules" value="kaonashi" />
+              <span>Reglas Kaonashi</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="rules" value="capitalize" />
+              <span>Capitalizar primera letra</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="rules" value="append_digits" />
+              <span>Añadir dígitos al final</span>
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="rules" value="leet_basic" />
+              <span>Sustitución básica (l33t)(a→4, e→3, i→1, o→0)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="nl-instructions">Instrucciones adicionales en lenguaje natural (LLM)</label>
+          <textarea
+            id="nl-instructions"
+            name="nl_instructions"
+            maxlength="400"
+            placeholder="Describe filtros extra en lenguaje natural. El backend traducirá esto únicamente a parámetros válidos de Hashcat o John the Ripper..."
+          ></textarea>
+          <span class="hint">Máximo 400 caracteres. Solo se aceptan transformaciones compatibles con Hashcat / John.</span>
+        </div>
+
+        <div class="actions-row">
+          <a href="diccionarios.html" class="btn-secondary">Crear Diccionario</a>
+          <button type="submit" class="btn-primary">Iniciar Proceso</button>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const modeButtons = document.querySelectorAll("[data-mode]");
+    const targetModeInput = document.getElementById("target-mode");
+    const groupHashInput = document.getElementById("group-hash-input");
+    const groupFileInput = document.getElementById("group-file-input");
+    const fileLabel = document.getElementById("file-label");
+    const archiveFileInput = document.getElementById("archive-file");
+    const hashTypeSelect = document.getElementById("hash-type");
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        const mode = btn.dataset.mode;
+        targetModeInput.value = mode;
+
+        if (mode === "hash") {
+          groupHashInput.classList.remove("hidden");
+          groupFileInput.classList.add("hidden");
+        } else {
+          groupHashInput.classList.add("hidden");
+          groupFileInput.classList.remove("hidden");
+          archiveFileInput.accept = mode === "zip" ? ".zip" : ".docx";
+          fileLabel.textContent =
+            mode === "zip"
+              ? "Subir archivo ZIP protegido (.zip)"
+              : "Subir archivo DOCX protegido (.docx)";
+          hashTypeSelect.value = mode;
+        }
+      });
+    });
+
+    document.getElementById("crack-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const mode = targetModeInput.value;
+      const hashVal = document.getElementById("hash-input").value.trim();
+      const fileSelected = archiveFileInput.files.length > 0;
+
+      if (mode === "hash" && !hashVal) {
+        window.location.href = "error.html?code=EMPTY_HASH&msg=Debes+introducir+al+menos+un+hash.";
+        return;
+      }
+      if (mode !== "hash" && !fileSelected) {
+        window.location.href = "error.html?code=MISSING_FILE&msg=Debes+seleccionar+un+archivo+ZIP+o+DOCX.";
+        return;
+      }
+
+      sessionStorage.setItem("crack_job", JSON.stringify({
+        mode,
+        hashType: hashTypeSelect.value,
+        dictionary: document.getElementById("dictionary-select").value,
+        nl: document.getElementById("nl-instructions").value.trim()
+      }));
+
+      window.location.href = "espera.html";
+    });
+  </script>
+</body>
+</html>

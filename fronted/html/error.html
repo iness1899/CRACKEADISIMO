@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRACKEADÍSIMO // Error de Validación o Ejecución</title>
+  <link rel="stylesheet" href="../css/mycss.css" />
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <a href="main.html" class="brand">
+        <span class="brand-title">CRACKEADÍSIMO</span>
+        <span class="badge-lab">HTTPS // LOCALHOST LAB</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="main.html" class="nav-link">1. Principal</a>
+        <a href="diccionarios.html" class="nav-link">2. Diccionarios</a>
+        <a href="espera.html" class="nav-link">3. Ejecución</a>
+        <a href="final.html" class="nav-link">4. Resultado</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="card card-error">
+      <div class="card-header">
+        <h2 class="card-title card-title-error">Error en la Solicitud</h2>
+        <span id="error-code" class="badge-lab badge-error">SECURITY / INPUT ERROR</span>
+      </div>
+
+      <div class="form-group">
+        <label>Detalle del incidente</label>
+        <div id="error-message" class="error-highlight">
+          No se pudo procesar la operación. Verifica que los datos introducidos cumplan las políticas de seguridad.
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <a href="diccionarios.html" class="btn-secondary">Ir a Diccionarios</a>
+        <a href="main.html" class="btn-primary">Volver a Inicio</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Renderizado seguro mediante textContent para prevenir XSS reflejado por parámetros URL
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    const msg = params.get("msg");
+
+    if (code) {
+      document.getElementById("error-code").textContent = code.slice(0, 40);
+    }
+    if (msg) {
+      document.getElementById("error-message").textContent = msg.slice(0, 300);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRACKEADÍSIMO // Resultado Final</title>
+  <link rel="stylesheet" href="../css/mycss.css" />
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <a href="main.html" class="brand">
+        <span class="brand-title">CRACKEADÍSIMO</span>
+        <span class="badge-lab">HTTPS // LOCALHOST LAB</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="main.html" class="nav-link">1. Principal</a>
+        <a href="diccionarios.html" class="nav-link">2. Diccionarios</a>
+        <a href="espera.html" class="nav-link">3. Ejecución</a>
+        <a href="final.html" class="nav-link active">4. Resultado</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Resultado Final</h2>
+        <span class="badge-lab badge-success">COMPLETADO</span>
+      </div>
+
+      <div class="form-group">
+        <label>Hash crackeado / Credencial recuperada</label>
+        <div id="final-cracked" class="result-highlight">
+          d41d8cd98f00b204e9800998ecf8427e : ejemplo_demo
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Comando utilizado</label>
+        <div id="final-command" class="cmd-box">
+          hashcat -m 0 -a 0 hash.txt ~/tools/rules/Kaonashi/ejemplo.rule
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <a href="main.html" class="btn-primary">Nueva Prueba</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const result = JSON.parse(sessionStorage.getItem("crack_result") || "null");
+    if (result) {
+      document.getElementById("final-cracked").textContent = result.cracked;
+      document.getElementById("final-command").textContent = result.command;
+    }
+  </script>
+</body>
+</html>

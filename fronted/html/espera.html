@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRACKEADÍSIMO // Ejecutando...</title>
+  <link rel="stylesheet" href="../css/mycss.css" />
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <a href="main.html" class="brand">
+        <span class="brand-title">CRACKEADÍSIMO</span>
+        <span class="badge-lab">HTTPS // LOCALHOST LAB</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="main.html" class="nav-link">1. Principal</a>
+        <a href="diccionarios.html" class="nav-link">2. Diccionarios</a>
+        <a href="espera.html" class="nav-link active">3. Ejecución</a>
+        <a href="final.html" class="nav-link">4. Resultado</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Ejecutando Auditoría en Entorno Local</h2>
+        <span id="progress-percent" class="badge-lab">0%</span>
+      </div>
+
+      <p id="status-message" class="hint" style="font-size: 0.92rem; color: var(--text-main);">
+        Preparando entorno y validando parámetros...
+      </p>
+
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="progress-bar" class="progress-fill"></div>
+      </div>
+
+      <div id="live-log" class="terminal-box"></div>
+
+      <div class="actions-row">
+        <a href="main.html" class="btn-secondary">Cancelar</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const progressBar = document.getElementById("progress-bar");
+    const progressPercent = document.getElementById("progress-percent");
+    const statusMessage = document.getElementById("status-message");
+    const liveLog = document.getElementById("live-log");
+
+    const job = JSON.parse(sessionStorage.getItem("crack_job") || "{}");
+    const dictVal = job.dictionary || "rockyou.txt";
+    const modeVal = job.mode || "hash";
+    const hashTypeVal = job.hashType || "0";
+    const nlVal = job.nl || "";
+
+    const steps = [
+      { pct: 25, msg: "Validando entradas y sanitizando instrucciones...", log: "[INFO] Parámetros validados." },
+      { pct: 55, msg: "Traduciendo instrucciones en lenguaje natural con LLM...", log: `[LLM] Instrucción extra: ${nlVal || "Ninguna"}` },
+      { pct: 85, msg: "Ejecutando motor en entorno local...", log: `[RUN] Diccionario seleccionado: ${dictVal}` },
+      { pct: 100, msg: "Proceso finalizado.", log: "[OK] Tarea completada." }
+    ];
+
+    let idx = 0;
+    const timer = setInterval(() => {
+      if (idx >= steps.length) {
+        clearInterval(timer);
+        const cmd =
+          modeVal === "hash"
+            ? `hashcat -m ${hashTypeVal} target.hash ${dictVal} -r ~/tools/rules/Kaonashi/ejemplo.rule`
+            : `john --wordlist=${dictVal} extracted_target.hash`;
+
+        sessionStorage.setItem("crack_result", JSON.stringify({
+          cracked: "d41d8cd98f00b204e9800998ecf8427e : ejemplo_demo",
+          command: cmd
+        }));
+
+        setTimeout(() => {
+          window.location.href = "final.html";
+        }, 500);
+        return;
+      }
+
+      const step = steps[idx];
+      progressBar.style.width = `${step.pct}%`;
+      progressPercent.textContent = `${step.pct}%`;
+      statusMessage.textContent = step.msg;
+
+      const line = document.createElement("div");
+      line.textContent = step.log; // Seguro frente a XSS
+      liveLog.appendChild(line);
+      liveLog.scrollTop = liveLog.scrollHeight;
+      idx++;
+    }, 650);
+  </script>
+</body>
+</html>
