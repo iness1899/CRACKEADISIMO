@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRACKEADÍSIMO // Extraer Hash de Archivo</title>
+  <link rel="stylesheet" href="../css/mycss.css" />
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <a href="main.html" class="brand">
+        <span class="brand-title">CRACKEADÍSIMO</span>
+        <span class="badge-lab">HTTPS // LOCALHOST LAB</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="main.html" class="nav-link">1. Principal</a>
+        <a href="diccionarios.html" class="nav-link">2. Diccionarios</a>
+        <a href="espera.html" class="nav-link">3. Ejecución</a>
+        <a href="final.html" class="nav-link">4. Resultado</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <form id="extract-form">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Extracción de Hash desde Archivo</h2>
+          <span class="badge-lab">ZIP / DOCX</span>
+        </div>
+
+        <div class="form-group">
+          <label>Indica el tipo de archivo</label>
+          <div class="segmented segmented-2" role="group" aria-label="Tipo de archivo">
+            <button type="button" class="seg-btn active" data-filetype="zip">ZIP (.zip)</button>
+            <button type="button" class="seg-btn" data-filetype="docx">DOCX (.docx)</button>
+          </div>
+          <input type="hidden" id="file-type" name="file_type" value="zip" />
+        </div>
+
+        <div class="form-group">
+          <label id="upload-label" for="target-file">Subir archivo ZIP (.zip)</label>
+          <input type="file" id="target-file" name="file" accept=".zip" />
+          <span id="upload-hint" class="hint">Se extraerá el hash compatible con John the Ripper / Hashcat en el servidor local.</span>
+        </div>
+
+        <div class="actions-row">
+          <a href="main.html" class="btn-secondary">Volver sin extraer</a>
+          <button type="submit" class="btn-primary">Extraer Hash</button>
+        </div>
+      </div>
+    </form>
+
+    <div id="extracted-result-card" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">Hash Extraído</h2>
+        <span id="extracted-badge" class="badge-lab badge-success">ZIP</span>
+      </div>
+
+      <div class="form-group">
+        <label for="extracted-hash-output">Hash generado (puedes revisarlo o ajustarlo antes de volver)</label>
+        <textarea id="extracted-hash-output"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Comando de John the Ripper utilizado</label>
+        <div id="john-extract-command" class="cmd-box">
+          ~/tools/john/run/zip2john archivo.zip
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button type="button" id="btn-return-main" class="btn-primary">Usar hash y volver a Principal</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const typeButtons = document.querySelectorAll("[data-filetype]");
+    const fileTypeInput = document.getElementById("file-type");
+    const uploadLabel = document.getElementById("upload-label");
+    const uploadHint = document.getElementById("upload-hint");
+    const targetFileInput = document.getElementById("target-file");
+    const resultCard = document.getElementById("extracted-result-card");
+    const extractedBadge = document.getElementById("extracted-badge");
+    const extractedHashOutput = document.getElementById("extracted-hash-output");
+
+    function seleccionarTipoArchivo(tipo) {
+      const normalizado = tipo === "docx" ? "docx" : "zip";
+      fileTypeInput.value = normalizado;
+      typeButtons.forEach((b) => b.classList.toggle("active", b.dataset.filetype === normalizado));
+
+      if (normalizado === "zip") {
+        targetFileInput.accept = ".zip";
+        uploadLabel.textContent = "Subir archivo ZIP (.zip)";
+        uploadHint.textContent = "Formato seleccionado: ZIP. Se procesará con zip2john / John the Ripper.";
+      } else {
+        targetFileInput.accept = ".docx";
+        uploadLabel.textContent = "Subir archivo DOCX (.docx)";
+        uploadHint.textContent = "Formato seleccionado: DOCX. Se procesará con office2john / John the Ripper.";
+      }
+    }
+
+    typeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => seleccionarTipoArchivo(btn.dataset.filetype));
+    });
+
+    const queryType = new URLSearchParams(window.location.search).get("type");
+    if (queryType === "zip" || queryType === "docx") {
+      seleccionarTipoArchivo(queryType);
+    }
+
+    document.getElementById("extract-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const tipo = fileTypeInput.value;
+
+      if (!targetFileInput.files.length) {
+        window.location.href = `error.html?code=MISSING_FILE&msg=Selecciona+un+archivo+.${encodeURIComponent(tipo)}+antes+de+extraer+el+hash.`;
+        return;
+      }
+
+      const fileName = targetFileInput.files[0].name;
+      // Placeholder visual hasta conectar el endpoint de extracción en el backend
+      const simulatedHash =
+        tipo === "zip"
+          ? `${fileName}:$zip2$*0*3*0*1122334455667788*24*aabbccddeeff001122334455*16*1122334455667788*24*99887766554433221100aabb$/zip2$`
+          : `${fileName}:$office$*2013*100000*256*16*0102030405060708090a0b0c0d0e0f10*1112131415161718191a1b1c1d1e1f20*2122232425262728292a2b2c2d2e2f30`;
+
+      extractedBadge.textContent = tipo.toUpperCase();
+      extractedHashOutput.value = simulatedHash;
+      resultCard.classList.remove("hidden");
+    });
+
+    document.getElementById("btn-return-main").addEventListener("click", () => {
+      const hashFinal = extractedHashOutput.value.trim();
+      if (!hashFinal) {
+        window.location.href = "error.html?code=EMPTY_EXTRACTED_HASH&msg=El+hash+extraído+no+puede+estar+vacío.";
+        return;
+      }
+
+      sessionStorage.setItem("extracted_hash_data", JSON.stringify({
+        fileType: fileTypeInput.value,
+        hash: hashFinal
+      }));
+
+      window.location.href = "main.html";
+    });
+  </script>
+</body>
+</html>

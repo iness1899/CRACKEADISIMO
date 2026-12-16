@@ -27,6 +27,7 @@
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">Creación de Diccionarios Personalizados</h2>
+          <h3 class="card-title">Diccionario por defecto: rockyou.txt </h3>
         </div>
 
         <div class="form-group">
@@ -38,14 +39,22 @@
           <input type="hidden" id="dict-mode" name="dict_mode" value="custom" />
         </div>
 
-        <div id="dict-custom-panel" class="form-group">
-          <label for="custom-words">Palabras personalizadas (separadas por Enter)</label>
-          <textarea
-            id="custom-words"
-            name="custom_words"
-            placeholder="palabra1&#10;palabra2&#10;contraseñaPrueba2026"
-          ></textarea>
-          <span class="hint">Cada línea se guardará como una entrada candidata en el diccionario.</span>
+        <div id="dict-custom-panel">
+          <div class="form-group">
+            <label for="custom-words">Palabras personalizadas (separadas por Enter)</label>
+            <textarea
+              id="custom-words"
+              name="custom_words"
+              placeholder="palabra1&#10;palabra2&#10;contraseñaPrueba2026"
+            ></textarea>
+            <span class="hint">Cada línea se guardará como una entrada candidata en el diccionario.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="custom-txt-file">O subir archivo(s) de diccionario (.txt)</label>
+            <input type="file" id="custom-txt-file" name="custom_txt_files" accept=".txt,text/plain" multiple />
+            <span class="hint">Puedes subir uno o varios archivos <code>.txt</code> para combinarlos con las palabras escritas arriba.</span>
+          </div>
         </div>
 
         <div id="dict-web-panel" class="hidden">
@@ -62,9 +71,21 @@
           </div>
         </div>
 
+
         <div class="actions-row">
           <a href="main.html" class="btn-secondary">Volver a Principal</a>
           <button type="submit" class="btn-primary">Guardar Diccionario</button>
+        </div>
+
+        <div class="form-group">
+          <label for="rule-files">Archivo(s) de reglas (.rule) — Opcional</label>
+          <input type="file" id="rule-files" name="rule_files" accept=".rule" multiple />
+          <span class="hint">Opcional: sube uno o más archivos que terminen en <code>.rule</code> para asociarlos al diccionario.</span>
+        </div>
+
+        <div class="actions-row">
+          <a href="main.html" class="btn-secondary">Volver a Principal</a>
+          <button type="submit" class="btn-primary">Guardar Reglas</button>
         </div>
       </div>
     </form>
@@ -75,6 +96,8 @@
     const dictModeInput = document.getElementById("dict-mode");
     const dictCustomPanel = document.getElementById("dict-custom-panel");
     const dictWebPanel = document.getElementById("dict-web-panel");
+    const customWordsInput = document.getElementById("custom-words");
+    const customTxtFileInput = document.getElementById("custom-txt-file");
 
     dictModeButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -89,17 +112,57 @@
       });
     });
 
-    document.getElementById("dict-form").addEventListener("submit", (e) => {
+    async function leerArchivosTxt(fileList) {
+      const contenidos = [];
+      for (const file of fileList) {
+        if (!file.name.toLowerCase().endsWith(".txt")) {
+          throw new Error("Solo se permiten archivos con extensión .txt.");
+        }
+        const texto = await file.text();
+        contenidos.push(texto);
+      }
+      return contenidos.join("\n");
+    }
+
+    document.getElementById("dict-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const mode = dictModeInput.value;
 
-      if (mode === "custom" && !document.getElementById("custom-words").value.trim()) {
-        window.location.href = "error.html?code=EMPTY_DICT&msg=Introduce+al+menos+una+palabra+para+el+diccionario.";
+      if (mode === "custom") {
+        const typedWords = customWordsInput.value.trim();
+        const files = customTxtFileInput.files;
+
+        if (!typedWords && (!files || files.length === 0)) {
+          window.location.href =
+            "error.html?code=EMPTY_DICT&msg=Introduce+palabras+o+sube+al+menos+un+archivo+.txt.";
+          return;
+        }
+
+        let uploadedText = "";
+        if (files && files.length > 0) {
+          try {
+            uploadedText = await leerArchivosTxt(files);
+          } catch (err) {
+            window.location.href =
+              `error.html?code=INVALID_TXT&msg=${encodeURIComponent(err.message)}`;
+            return;
+          }
+        }
+
+        const combinedWords = [typedWords, uploadedText.trim()].filter(Boolean).join("\n");
+        sessionStorage.setItem("custom_dictionary_payload", JSON.stringify({
+          mode: "custom",
+          words: combinedWords,
+          fileNames: files ? Array.from(files).map((f) => f.name) : []
+        }));
+
+        window.location.href = "main.html";
         return;
       }
 
       if (mode === "web" && !document.getElementById("web-url").value.trim()) {
-        window.location.href = "error.html?code=INVALID_URL&msg=Debes+indicar+una+URL+válida+para+extraer+palabras.";
+        window.location.href =
+          "error.html?code=INVALID_URL&msg=Debes+indicar+una+URL+válida+para+extraer+palabras.";
         return;
       }
 

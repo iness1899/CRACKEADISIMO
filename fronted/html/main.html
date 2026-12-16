@@ -16,6 +16,7 @@
       <nav aria-label="Navegación principal">
         <a href="main.html" class="nav-link active">1. Principal</a>
         <a href="diccionarios.html" class="nav-link">2. Diccionarios</a>
+        <a href="archivo.html" class="nav-link">Archivo ZIP/DOCX</a>
         <a href="espera.html" class="nav-link">3. Ejecución</a>
         <a href="final.html" class="nav-link">4. Resultado</a>
       </nav>
@@ -31,52 +32,31 @@
         </div>
 
         <div class="form-group">
-          <label>Selecciona el tipo de objetivo</label>
-          <div class="segmented" role="group" aria-label="Tipo de objetivo">
-            <button type="button" class="seg-btn active" data-mode="hash">Hash directo</button>
-            <button type="button" class="seg-btn" data-mode="zip">Archivo ZIP</button>
-            <button type="button" class="seg-btn" data-mode="docx">Archivo DOCX</button>
-          </div>
-          <input type="hidden" id="target-mode" name="mode" value="hash" />
-        </div>
-
-        <div id="group-hash-input" class="form-group">
           <label for="hash-input">Hash o lista de hashes</label>
-          <textarea id="hash-input" name="hashes" placeholder="Introduce uno o varios hashes (uno por línea)..."></textarea>
-          <span class="hint">Si subes un ZIP o DOCX protegido, no necesitas extraer ni pegar su hash manualmente.</span>
-        </div>
-
-        <div id="group-file-input" class="form-group hidden">
-          <label id="file-label" for="archive-file">Subir archivo (.zip / .docx)</label>
-          <input type="file" id="archive-file" name="archive" accept=".zip,.docx" />
-          <span class="hint">Se procesará de forma segura en el servidor local mediante John the Ripper.</span>
+          <textarea id="hash-input" name="hashes" placeholder="Introduce uno o varios hashes (uno por línea)"></textarea>
         </div>
 
         <div class="grid-2">
           <div class="form-group">
-            <label for="hash-type">Tipo de hash / formato</label>
-            <select id="hash-type" name="hash_type">
-              <option value="auto">Autodetectar / Automático</option>
-              <option value="0">MD5 (Hashcat -m 0 / raw-md5)</option>
-              <option value="100">SHA1 (Hashcat -m 100 / raw-sha1)</option>
-              <option value="1400">SHA256 (Hashcat -m 1400 / raw-sha256)</option>
-              <option value="1000">NTLM (Hashcat -m 1000 / nt)</option>
-              <option value="zip">ZIP Archive (John zip2john)</option>
-              <option value="docx">DOCX Document (John office2john)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="dictionary-select">Diccionario</label>
-            <select id="dictionary-select" name="dictionary">
-              <option value="rockyou.txt">rockyou.txt</option>
-              <option value="custom_dict.txt">custom_dict.txt (creado en Diccionarios)</option>
-              <option value="web_scrape_dict.txt">web_scrape_dict.txt (generado desde web)</option>
-            </select>
+            <label for="hash-type">Tipo de hash / formato (libre)</label>
+            <input
+              type="text"
+              id="hash-type"
+              name="hash_type"
+              list="hash-type-suggestions"
+              placeholder="Ej.: 0, 100, 1400, 13600, raw-md5, zip, office..."
+            />
+            <datalist id="hash-type-suggestions">
+              <option value="0 (MD5)"></option>
+              <option value="100 (SHA1)"></option>
+              <option value="1400 (SHA256)"></option>
+              <option value="1000 (NTLM)"></option>
+              <option value="13600 (ZIP)"></option>
+              <option value="9600 (DOCX / Office 2013+)"></option>
+            </datalist>
+            <span class="hint">Escribe cualquier código de Hashcat, formato de John o descripción libre.</span>
           </div>
         </div>
-
-      </div>
 
       <div class="card">
         <div class="card-header">
@@ -91,16 +71,8 @@
               <span>Reglas Kaonashi</span>
             </label>
             <label class="checkbox-item">
-              <input type="checkbox" name="rules" value="capitalize" />
-              <span>Capitalizar primera letra</span>
-            </label>
-            <label class="checkbox-item">
-              <input type="checkbox" name="rules" value="append_digits" />
-              <span>Añadir dígitos al final</span>
-            </label>
-            <label class="checkbox-item">
               <input type="checkbox" name="rules" value="leet_basic" />
-              <span>Sustitución básica (l33t)(a→4, e→3, i→1, o→0)</span>
+              <span>Sustitución básica l33t (a→4, e→3, i→1, o→0)</span>
             </label>
           </div>
         </div>
@@ -127,56 +99,98 @@
   <script>
     const modeButtons = document.querySelectorAll("[data-mode]");
     const targetModeInput = document.getElementById("target-mode");
-    const groupHashInput = document.getElementById("group-hash-input");
-    const groupFileInput = document.getElementById("group-file-input");
-    const fileLabel = document.getElementById("file-label");
-    const archiveFileInput = document.getElementById("archive-file");
-    const hashTypeSelect = document.getElementById("hash-type");
+    const hashInput = document.getElementById("hash-input");
+    const hashTypeInput = document.getElementById("hash-type");
+    const dictionarySelect = document.getElementById("dictionary-select");
+    const descriptionInput = document.getElementById("hash-description");
+    const nlInput = document.getElementById("nl-instructions");
+
+    function guardarBorradorMain() {
+      const selectedRules = Array.from(document.querySelectorAll('input[name="rules"]:checked')).map((el) => el.value);
+      sessionStorage.setItem("main_draft", JSON.stringify({
+        mode: targetModeInput.value,
+        hashes: hashInput.value,
+        hashType: hashTypeInput.value,
+        dictionary: dictionarySelect.value,
+        description: descriptionInput.value,
+        nl: nlInput.value,
+        rules: selectedRules
+      }));
+    }
+
+    function irAArchivo(tipoArchivo) {
+      guardarBorradorMain();
+      const params = new URLSearchParams({ type: tipoArchivo });
+      window.location.href = `archivo.html?${params.toString()}`;
+    }
+
+    // Restaurar borrador y hash devuelto desde archivo.html si existe
+    const draftRaw = sessionStorage.getItem("main_draft");
+    if (draftRaw) {
+      try {
+        const draft = JSON.parse(draftRaw);
+        if (draft.hashes) hashInput.value = draft.hashes;
+        if (draft.hashType) hashTypeInput.value = draft.hashType;
+        if (draft.dictionary) dictionarySelect.value = draft.dictionary;
+        if (draft.description) descriptionInput.value = draft.description;
+        if (draft.nl) nlInput.value = draft.nl;
+        if (Array.isArray(draft.rules)) {
+          document.querySelectorAll('input[name="rules"]').forEach((cb) => {
+            cb.checked = draft.rules.includes(cb.value);
+          });
+        }
+      } catch (_) {}
+    }
+
+    const extractedRaw = sessionStorage.getItem("extracted_hash_data");
+    if (extractedRaw) {
+      try {
+        const extracted = JSON.parse(extractedRaw);
+        if (extracted.hash) {
+          hashInput.value = extracted.hash;
+        }
+        if (extracted.fileType && !hashTypeInput.value.trim()) {
+          hashTypeInput.value = extracted.fileType.toUpperCase();
+        }
+        sessionStorage.removeItem("extracted_hash_data");
+      } catch (_) {}
+    }
 
     modeButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        if (mode === "zip" || mode === "docx") {
+          irAArchivo(mode);
+          return;
+        }
         modeButtons.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-
-        const mode = btn.dataset.mode;
-        targetModeInput.value = mode;
-
-        if (mode === "hash") {
-          groupHashInput.classList.remove("hidden");
-          groupFileInput.classList.add("hidden");
-        } else {
-          groupHashInput.classList.add("hidden");
-          groupFileInput.classList.remove("hidden");
-          archiveFileInput.accept = mode === "zip" ? ".zip" : ".docx";
-          fileLabel.textContent =
-            mode === "zip"
-              ? "Subir archivo ZIP protegido (.zip)"
-              : "Subir archivo DOCX protegido (.docx)";
-          hashTypeSelect.value = mode;
-        }
+        targetModeInput.value = "hash";
       });
     });
 
     document.getElementById("crack-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const mode = targetModeInput.value;
-      const hashVal = document.getElementById("hash-input").value.trim();
-      const fileSelected = archiveFileInput.files.length > 0;
 
-      if (mode === "hash" && !hashVal) {
-        window.location.href = "error.html?code=EMPTY_HASH&msg=Debes+introducir+al+menos+un+hash.";
-        return;
-      }
-      if (mode !== "hash" && !fileSelected) {
-        window.location.href = "error.html?code=MISSING_FILE&msg=Debes+seleccionar+un+archivo+ZIP+o+DOCX.";
+      if (mode === "zip" || mode === "docx") {
+        irAArchivo(mode);
         return;
       }
 
+      if (!hashInput.value.trim()) {
+        window.location.href = "error.html?code=EMPTY_HASH&msg=Debes+introducir+al+menos+un+hash+o+extraerlo+desde+un+archivo.";
+        return;
+      }
+
+      guardarBorradorMain();
       sessionStorage.setItem("crack_job", JSON.stringify({
-        mode,
-        hashType: hashTypeSelect.value,
-        dictionary: document.getElementById("dictionary-select").value,
-        nl: document.getElementById("nl-instructions").value.trim()
+        mode: "hash",
+        hashes: hashInput.value.trim(),
+        hashType: hashTypeInput.value.trim() || "auto",
+        dictionary: dictionarySelect.value,
+        description: descriptionInput.value.trim(),
+        nl: nlInput.value.trim()
       }));
 
       window.location.href = "espera.html";
